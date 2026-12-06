@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bio XI — Teza</title>
+<meta name="theme-color" content="#0f1720">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css?v=1796555347">
+</head>
+<body>
+<header class="top">
+  <a href="#home" class="brand">🧠 Bio XI</a>
+  <span id="countdown" class="countdown"></span>
+  <button id="timerBtn" class="timer-btn" title="Timer 25/5">⏱ <span id="timerTxt">25:00</span></button>
+</header>
+<main id="app"></main>
+<nav class="bottom">
+  <a href="#home" data-nav="home">🏠<span>Acasă</span></a>
+  <a href="#repeta" data-nav="repeta">🔁<span>Repetă</span></a>
+  <a href="#lectii" data-nav="lectii">📖<span>Lecții</span></a>
+  <a href="#drill" data-nav="drill">🎯<span>Exerciții</span></a>
+  <a href="#banca" data-nav="banca">📚<span>Banca</span></a>
+</nav>
+<script src="data.js?v=1796555347"></script>
+<script src="app.js?v=1796555347"></script>
+<script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
