@@ -213,7 +213,7 @@ routes.home = () => {
   <div class="card small"><b>Progresul</b> e salvat pe acest dispozitiv. Ca să-l muți pe telefon: <button class="btn sec" id="exp">Copiază codul</button> apoi pe celălalt dispozitiv <button class="btn sec" id="imp">Lipește codul</button>
     <textarea id="codeBox" style="display:none" placeholder="Lipește aici codul de progres și apasă din nou «Lipește codul»"></textarea>
     <div><a href="#" id="reset" class="mut">Resetează tot</a></div></div></details>`;
-  const hn=document.getElementById('heroNext'); if (hn && ns.min) hn.onclick=()=>startStepTimer(ns.min);
+  const hn=document.getElementById('heroNext'); if (hn && ns.min) hn.onclick=()=>{ if (!T.step) startStepTimer(ns.min); };
   $app.querySelectorAll('[data-x]').forEach(cb => cb.onchange = () => { const e = SX(); e[cb.dataset.x] = cb.checked; LS.set('sprintx', e); routes.home(); });
   document.getElementById('reset').onclick = e => { e.preventDefault(); confirm2(e.target, () => { SRS = {}; saveSRS(); LS.set('lessons', {}); LS.set('extra', {}); LS.set('sprintx', {}); routes.home(); }); };
   const box = document.getElementById('codeBox');
@@ -492,7 +492,7 @@ routes.organ = (which, mode) => {
   const O = D.organe[which];
   const st = Object.assign({grp:'esential', roles:false, bw:false, mode:'scrie'}, LS.get('organSt', {}));
   const save = () => LS.set('organSt', st);
-  if (mode==='invata' || mode==='scrie'){ st.mode = mode; st.grp = 'esential'; if (mode==='scrie') st.roles = true; save(); }
+  if (mode==='invata' || mode==='scrie'){ st.mode = mode; st.grp = 'esential'; if (mode==='scrie') st.roles = (which==='ureche'); save(); }
   const ids = O.items.map(c=>c.id);
   let V = {flip:false, order: ids.slice()};
   const fresh = () => { V = {flip: Math.random() < .5, order: shuffle(ids)}; };
