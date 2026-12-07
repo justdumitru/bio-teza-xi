@@ -30,7 +30,7 @@ const pill = m => m ? `<span class="pill ${m}">${esc(MODS[m]||m)}</span>` : '';
 const img = f => f ? `<div class="imgwrap"><img loading="lazy" src="img/${esc(f)}" alt="schemă"></div>` : '';
 
 const confirm2 = (btn, fn) => { if (btn.dataset.sure) return fn(); btn.dataset.sure = 1; const t = btn.textContent; btn.textContent = 'Sigur? Apasă din nou'; setTimeout(()=>{ delete btn.dataset.sure; btn.textContent = t; }, 3000); };
-const toast = msg => { const d=document.createElement('div'); d.textContent=msg; d.style.cssText='position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#ffc857;color:#111;padding:10px 14px;border-radius:10px;z-index:9;max-width:90%;font-weight:600'; document.body.appendChild(d); setTimeout(()=>d.remove(),6000); };
+const toast = msg => { const d=document.createElement('div'); d.textContent=msg; d.style.cssText='position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#f4f4f5;color:#000;padding:12px 16px;border-radius:14px;z-index:9;max-width:90%;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.7)'; document.body.appendChild(d); setTimeout(()=>d.remove(),6000); };
 /* ---------- stocare ---------- */
 const LS = {
   get(k, d){ try { return JSON.parse(localStorage.getItem('bio:'+k)) ?? d; } catch { return d; } },
@@ -105,6 +105,7 @@ function go(){
   const [r, ...args] = (location.hash.slice(1) || 'home').split('/');
   document.querySelectorAll('.bottom a').forEach(a => a.classList.toggle('on', a.dataset.nav === r || (r!=='home' && a.dataset.nav==='drill' && DRILLS[r])));
   (routes[r] || routes.home)(...args.map(decodeURIComponent));
+  $app.style.animation='none'; void $app.offsetWidth; $app.style.animation='';
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange', go);
@@ -172,18 +173,23 @@ routes.home = () => {
   const today = localDay();
   const ex = LS.get('extra', {});
   const lessonRow = id => { const l = LESSONS.find(x=>x.id===id); if (!l) return ''; const d = ld[id];
-    return `<a class="step" style="text-decoration:none;color:inherit" href="#lectie/${id}"><span style="min-width:22px">${d?'✅':'⬜'}</span><span style="flex:1">${l.order}. ${esc(l.title)} ${pill(l.module)}</span><span class="small mut">${d?`${d.score}/${d.total}`:(l.minutes||12)+' min'}</span></a>`; };
+    return `<a class="step" style="text-decoration:none" href="#lectie/${id}"><span class="chk ${d?'y':''}">${d?'✓':''}</span><span class="ttl ${d?'done':''}">${l.order}. ${esc(l.title)}</span><i class="dot ${l.module}" title="${esc(MODS[l.module]||'')}"></i><span class="small mut">${d?`${d.score}/${d.total}`:(l.minutes||12)+'′'}</span></a>`; };
+  const ms = Math.max(0, EXAM - Date.now()), H = Math.floor(ms/3.6e6);
+  const mastered = Object.values(per).reduce((a,[x])=>a+x,0), totalC = Object.values(per).reduce((a,[,y])=>a+y,0);
+  const blockDone = b => b.lessons.every(id=>ld[id]) && b.extra.every((_,k)=>ex[`${BLOCKS.indexOf(b)}:${k}`]);
   $app.innerHTML = `
-  <a class="card" href="${ns.href}" style="display:block;text-decoration:none;color:inherit;border-color:var(--acc)">
-    <div class="small mut">Următorul pas</div><div style="font-size:19px;font-weight:700;margin:4px 0">${esc(ns.label)}</div><div class="small mut">${esc(ns.sub)}</div></a>
-  <div class="card" style="border-color:var(--warn)"><b>🎯 Ochiul + urechea (~80% la teză)</b><div class="small mut">Schema cu componente + rolul fiecăreia.</div>
+  <div class="hero"><div class="lbl">Teza · marți 8 dec · 9:00</div>
+    <div class="cd"><div><b>${Math.floor(H/24)}</b><small>zile</small></div><div><b>${H%24}</b><small>ore</small></div><div><b>${Math.floor(ms%3.6e6/6e4)}</b><small>min</small></div></div>
+    <a class="next" href="${ns.href}"><div><div class="t">${esc(ns.label)}</div><div class="s">${esc(ns.sub)}</div></div><span class="go">→</span></a></div>
+  <div class="stats"><a class="stat" href="#lectii"><b>${nDone}<span class="mut" style="font-size:15px">/${LESSONS.length}</span></b><small>lecții</small></a><a class="stat" href="#repeta"><b style="color:${due?'var(--warn)':'inherit'}">${due}</b><small>scadente</small></a><a class="stat" href="#repeta"><b>${totalC?Math.round(100*mastered/totalC):0}%</b><small>stăpânit</small></a></div>
+  <div class="card focus"><div class="row" style="justify-content:space-between"><span class="ttl">🎯 Ochiul + urechea</span><span class="tag">~80% la teză</span></div><div class="small mut" style="margin:4px 0 8px">Schema cu componente + rolul fiecăreia.</div>
     <div class="row"><a class="btn warn" href="#fise/0-ochi-ureche">Răspunsul-model</a><a class="btn sec" href="#scheme/${(D.schemas||[]).findIndex(x=>x.image==='EX_p7_0.png')}">👁 Ochiul</a><a class="btn sec" href="#scheme/${(D.schemas||[]).findIndex(x=>x.image==='A_p17_0.png')}">👂 Urechea</a></div></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><b>Lecții: ${nDone}/${LESSONS.length}</b><a href="#metoda" class="small">Cum învăț? (metoda) →</a></div><div class="prog"><i style="width:${LESSONS.length?100*nDone/LESSONS.length:0}%"></i></div>
-  ${Object.entries(per).map(([m,[a,b]])=>`<div class="row small" style="justify-content:space-between">${pill(m)}<span class="mut">${a}/${b} carduri stăpânite</span></div><div class="prog"><i style="width:${b?Math.round(100*a/b):0}%"></i></div>`).join('')}</div>
-  <h2>🗺 Roadmap până la teză</h2>
-  ${BLOCKS.map((b,bi)=>`<div class="card" style="${b.day===today?'border-color:var(--warn)':''}"><b>${esc(b.name)}</b>${b.day===today?' <span class="pill" style="color:var(--warn)">azi</span>':''}
+  <div class="card mods"><div class="row" style="justify-content:space-between"><b>Progres pe module</b><a href="#metoda" class="small">Metoda →</a></div>
+  ${Object.entries(per).map(([m,[a,b]])=>`<div class="m ${m}">${pill(m)}<span class="small mut">${a}/${b}</span><div class="prog"><i style="width:${b?Math.round(100*a/b):0}%"></i></div></div>`).join('')}</div>
+  <h2>Roadmap până la teză</h2>
+  ${BLOCKS.map((b,bi)=>{ const dn = blockDone(b); return `<div class="card block ${b.day===today?'today':''} ${dn?'complete':''}"><div class="hd"><b>${esc(b.name)}</b>${dn?'<span class="tag ok">gata</span>':b.day===today?'<span class="tag">azi</span>':''}</div>
     ${b.lessons.map(lessonRow).join('')}
-    ${b.extra.map(([r,t],k)=>{ const key=`${bi}:${k}`; return `<label class="step"><input type="checkbox" data-x="${key}" ${ex[key]?'checked':''}><a href="#${r}" style="flex:1;color:inherit" class="${ex[key]?'done':''}">${esc(t)}</a></label>`; }).join('')}</div>`).join('')}
+    ${b.extra.map(([r,t],k)=>{ const key=`${bi}:${k}`; return `<label class="step"><input type="checkbox" data-x="${key}" ${ex[key]?'checked':''}><a href="#${r}" style="flex:1;color:inherit;text-decoration:none" class="${ex[key]?'done':''}">${esc(t)}</a></label>`; }).join('')}</div>`; }).join('')}
   <h2>Toate exercițiile</h2>
   <div class="grid">${Object.entries(DRILLS).map(([k,v])=>`<a class="tile" href="#${k}"><span class="big">${v.icon}</span><b>${v.name}</b><small>${v.sub}</small></a>`).join('')}</div>
   <div class="card small"><b>Progresul</b> e salvat pe acest dispozitiv. Ca să-l muți pe telefon: <button class="btn sec" id="exp">Copiază codul</button> apoi pe celălalt dispozitiv <button class="btn sec" id="imp">Lipește codul</button>
