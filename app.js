@@ -142,12 +142,13 @@ const LESSONS = (D.lessons||[]).slice().sort((a,b)=>a.order-b.order);
 const LDONE = () => LS.get('lessons', {});
 const localDay = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const BLOCKS = [
-  {day:'2026-12-06', name:'Duminică — acum (~1 h)', lessons:['L1','L2','L3','L4'], extra:[['scheme','Scheme: ochi + ureche'],['analizatori','Analizatori: 2 aleatorii']]},
-  {day:'2026-12-06', name:'Duminică — seara (~1 h)', lessons:['L5','L6','L7','L8'], extra:[['repeta','Repetă 10 min înainte de somn']]},
-  {day:'2026-12-07', name:'Luni — dimineața (5:00–6:30)', lessons:['L9','L10','L11','L12'], extra:[['repeta','Repetă — întâi cardurile scadente']]},
-  {day:'2026-12-07', name:'Luni — la școală (telefon)', lessons:[], extra:[['repeta','Repetă'],['af','Adevărat / Fals'],['intrus','Intrusul']]},
-  {day:'2026-12-07', name:'Luni — după-amiază (3–4 h)', lessons:['L13','L14'], extra:[['comparatii','Comparații „Ambele…"'],['greseli','Greșeli științifice'],['maladii','Maladii + quiz'],['simulare','TEZĂ SIMULATĂ 90 min (pe hârtie)'],['banca','Refă itemii greșiți din bancă']]},
-  {day:'2026-12-08', name:'Marți — dimineața', lessons:[], extra:[['repeta','Repetă — toate scadente'],['scheme','Scheme 1× rapid'],['definitii','Definiții 1× rapid']]},
+  {day:'2026-12-07', name:'Luni — orele libere la școală (telefon + caiet)', lessons:['L1','L2','L3'], extra:[['scheme','Scheme: globul ocular până la 0 greșeli']]},
+  {day:'2026-12-07', name:'Luni — Bloc 1 după școală (~60 min)', lessons:['L4','L5','L6'], extra:[['analizatori','Analizatori: 2 aleatorii (ca la teză)']]},
+  {day:'2026-12-07', name:'Luni — Bloc 2 (~60 min)', lessons:['L7','L8','L9','L10'], extra:[['maladii/quiz','Maladii + hormoni — quiz']]},
+  {day:'2026-12-07', name:'Luni — Bloc 3 (~60 min)', lessons:['L11','L12','L13','L14'], extra:[]},
+  {day:'2026-12-07', name:'Luni — Bloc 4 (~60 min): formatele profesoarei', lessons:[], extra:[['repeta','Repetă 15 min'],['intrus','Intrus — 10'],['greseli','Greșeli științifice — 10'],['af','Adevărat / Fals — 15'],['comparatii','Comparații „Ambele…" — 3']]},
+  {day:'2026-12-07', name:'Luni — seara, înainte de somn (15 min)', lessons:[], extra:[['repeta','Repetă — apoi SOMN până la 21:00']]},
+  {day:'2026-12-08', name:'Marți — 4:30–8:00', lessons:[], extra:[['repeta','Repetă — toate scadente (30 min)'],['scheme/mix','Scheme mix ×2'],['analizatori','Analizatori ×2'],['definitii','Definiții'],['metoda','Recitește paginile ROȘII din caiet'],['af','A/F rapid — apoi stop, mic dejun']]},
 ];
 function stats(){
   const per = {nervos:[0,0], senzorial:[0,0], umoral:[0,0]};
