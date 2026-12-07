@@ -149,4 +149,6 @@ th{background:var(--card2);font-weight:700}
 .mods .m .pill{justify-self:start;margin:0}
 .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mut)}
 .dot.nervos{background:var(--nervos)}.dot.senzorial{background:var(--senzorial)}.dot.umoral{background:var(--umoral)}
-.step .small.mut{min-width:28px;text-align:right}
+.step > .small.mut{min-width:28px;text-align:right}
+.osvg{display:block;width:100%;height:auto}
+.oscroll{overflow-x:auto;padding:4px}.osvg.ureche{min-width:520px}

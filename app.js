@@ -60,6 +60,9 @@ function buildCards(){
   (D.schemas||[]).forEach(s => (s.labels||[]).filter(l=>l.sure!==false).forEach(l => C.push({id:`s:${s.image}:${l.mark}`, kind:'Schemă', module:s.module,
     front:`${img(s.image)}<b>${esc(s.title)}</b> — ce este <b>nr./litera ${esc(l.mark)}</b>?${l.sure==='probabil'?' <span class="pill">numerotare probabilă</span>':''}`,
     answer:l.name, back:`<div class="ans">${esc(l.mark)} – ${esc(l.name)}</div>${l.role?`<div class="why">Rol: ${esc(l.role)}</div>`:''}`})));
+  Object.entries(D.organe||{}).forEach(([w,O]) => O.items.forEach(c => C.push({id:`o:${w}:${c.id}`, kind:'Schemă', module:'senzorial',
+    front:`<b>${w==='ochi'?'👁 Ochiul':'👂 Urechea'}</b> — ce este și ce rol are: <b>${esc(c.name)}</b>?`, answer:c.role,
+    back:`<div class="ans">${esc(c.role)}</div><div class="why">Unde: ${esc(c.part)}</div>`})));
   const dr = D.drills||{};
   (dr.adevarat_fals||[]).forEach((a,i) => C.push({id:'af:'+i, kind:'A/F', module:a.module, af:a,
     front:`<b>Adevărat sau fals?</b><br>${esc(a.statement)}`,
@@ -103,7 +106,7 @@ const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
 const routes = {};
 function go(){
   const [r, ...args] = (location.hash.slice(1) || 'home').split('/');
-  document.querySelectorAll('.bottom a').forEach(a => a.classList.toggle('on', a.dataset.nav === r || (r!=='home' && a.dataset.nav==='drill' && DRILLS[r])));
+  document.querySelectorAll('.bottom a').forEach(a => a.classList.toggle('on', a.dataset.nav === r || (r!=='home' && a.dataset.nav==='drill' && (DRILLS[r] || r==='organ'))));
   (routes[r] || routes.home)(...args.map(decodeURIComponent));
   $app.style.animation='none'; void $app.offsetWidth; $app.style.animation='';
   window.scrollTo(0,0);
@@ -183,7 +186,7 @@ routes.home = () => {
     <a class="next" href="${ns.href}"><div><div class="t">${esc(ns.label)}</div><div class="s">${esc(ns.sub)}</div></div><span class="go">→</span></a></div>
   <div class="stats"><a class="stat" href="#lectii"><b>${nDone}<span class="mut" style="font-size:15px">/${LESSONS.length}</span></b><small>lecții</small></a><a class="stat" href="#repeta"><b style="color:${due?'var(--warn)':'inherit'}">${due}</b><small>scadente</small></a><a class="stat" href="#repeta"><b>${totalC?Math.round(100*mastered/totalC):0}%</b><small>stăpânit</small></a></div>
   <div class="card focus"><div class="row" style="justify-content:space-between"><span class="ttl">🎯 Ochiul + urechea</span><span class="tag">~80% la teză</span></div><div class="small mut" style="margin:4px 0 8px">Schema cu componente + rolul fiecăreia.</div>
-    <div class="row"><a class="btn warn" href="#fise/0-ochi-ureche">Răspunsul-model</a><a class="btn sec" href="#scheme/${(D.schemas||[]).findIndex(x=>x.image==='EX_p7_0.png')}">👁 Ochiul</a><a class="btn sec" href="#scheme/${(D.schemas||[]).findIndex(x=>x.image==='A_p17_0.png')}">👂 Urechea</a></div></div>
+    <div class="row"><a class="btn warn" href="#fise/0-ochi-ureche">Răspunsul-model</a><a class="btn sec" href="#organ/ochi">👁 Ochiul</a><a class="btn sec" href="#organ/ureche">👂 Urechea</a></div></div>
   <div class="card mods"><div class="row" style="justify-content:space-between"><b>Progres pe module</b><a href="#metoda" class="small">Metoda →</a></div>
   ${Object.entries(per).map(([m,[a,b]])=>`<div class="m ${m}">${pill(m)}<span class="small mut">${a}/${b}</span><div class="prog"><i style="width:${b?Math.round(100*a/b):0}%"></i></div></div>`).join('')}</div>
   <h2>Roadmap până la teză</h2>
@@ -378,7 +381,7 @@ routes.scheme = (idx) => {
           return `<div class="step"><b>${esc(l.mark)}</b><div style="flex:1">${opts.map(o=>`<button class="opt" data-q="${id}" data-ok="${o===l.name?1:0}">${esc(o)}</button>`).join('')}<div class="small mut" id="r${id}"></div></div></div>`; }
         return `<div class="step"><b style="min-width:24px">${esc(l.mark)}</b>${l.sure==='probabil'?'<span class="pill" title="numerotare dedusă din imagine, nu din barem">?</span>':''}<div style="flex:1"><input type="text" data-in="${id}" data-name="${esc(l.name)}" data-role="${esc(l.role||'')}" data-card="s:${esc(s.image)}:${esc(l.mark)}" placeholder="denumirea…"><div class="small" id="r${id}"></div></div></div>`;
       }).join('')}</div>`).join('')}
-    ${mode==='scrie'?'<button class="btn" id="check">Verifică</button>':''} <a class="btn sec" href="#scheme/${idx}" id="again">Din nou</a> <a class="btn sec" href="#scheme">Înapoi</a>`;
+    ${mode==='scrie'?'<button class="btn" id="check">Verifică</button>':''} <a class="btn warn" href="#scheme/${idx}" id="again">🔄 Resetează</a> <a class="btn sec" href="#scheme">Înapoi</a>`;
     $app.querySelectorAll('[data-mode]').forEach(a=>a.onclick=e=>{e.preventDefault();mode=a.dataset.mode;LS.set('schemaMode',mode);render();});
     document.getElementById('again').onclick = e => { e.preventDefault(); render(); };
     $app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
@@ -401,6 +404,116 @@ routes.scheme = (idx) => {
   render();
 };
 
+/* ---------- SCHEME DESENATE: ochi + ureche, numerotare nouă la fiecare reset ---------- */
+const PT = (cx,cy,r,a) => [cx + r*Math.cos(a*Math.PI/180), cy + r*Math.sin(a*Math.PI/180)];
+const ARC = (cx,cy,r,a1,a2) => { const [x1,y1]=PT(cx,cy,r,a1), [x2,y2]=PT(cx,cy,r,a2); return `M${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${a2-a1>180?1:0} 1 ${x2.toFixed(1)},${y2.toFixed(1)}`; };
+const SPIRAL = (cx,cy,r0,r1,turns) => { let d=''; for (let i=0;i<=120;i++){ const t=i/120, a=-90+360*turns*t, r=r0+(r1-r0)*t, [x,y]=PT(cx,cy,r,a); d+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1); } return d; };
+const DRAW = {
+  ochi: { W:760, H:420, split:340, x0:122, x1:668,
+    anchors:{sclerotica:PT(380,205,138,50), coroida:PT(380,205,129,-45), retina:PT(380,205,122,-80), corneea:[226,168], camera_ant:[246,240], iris:[275,145], pupila:[268,205], cristalin:[292,214], corp_ciliar:[293,288], ligamente:[292,152], vitros:[390,235], pata_galbena:[499,199], pata_oarba:[490,250], nerv_optic:[590,268], muschi:[405,390]},
+    svg: () => `
+      <circle cx="380" cy="205" r="120" fill="#e3edf6"/>
+      <path d="M258.3,129 Q170,205 258.3,281 L282,281 L282,129 Z" fill="#cfe7fa"/>
+      <path d="${ARC(380,205,122,-118,17)}" stroke="#f0a34e" stroke-width="6" fill="none"/>
+      <path d="${ARC(380,205,122,27,118)}" stroke="#f0a34e" stroke-width="6" fill="none"/>
+      <path d="${ARC(380,205,129,-132,132)}" stroke="#7b2b2b" stroke-width="7" fill="none"/>
+      <path d="${ARC(380,205,138,-148,148)}" stroke="#f4f0e8" stroke-width="10" fill="none"/>
+      <path d="${ARC(380,205,143.5,-148,148)}" stroke="#8d8273" stroke-width="1.5" fill="none"/>
+      <path d="${ARC(380,205,132.5,-148,148)}" stroke="#8d8273" stroke-width=".8" fill="none" opacity=".5"/>
+      <path d="M258.3,129 Q170,205 258.3,281" stroke="#7fb8e0" stroke-width="5" fill="none"/>
+      <polygon points="300,102 276,116 290,142 306,126" fill="#8e3535"/><polygon points="300,308 276,294 290,268 306,284" fill="#8e3535"/>
+      <g stroke="#a07050" stroke-width="1.2"><path d="M291,140 L284.5,167.4 M297,134 L290,165 M303,128 L295.5,167.4 M291,270 L284.5,242.6 M297,276 L290,245 M303,282 L295.5,242.6"/></g>
+      <ellipse cx="290" cy="205" rx="16" ry="40" fill="#f8f4d8" stroke="#c4b062" stroke-width="1.5"/>
+      <path d="M281,117 L268,177 M281,293 L268,233" stroke="#3f6ea8" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="499" cy="199" rx="3.5" ry="8" fill="#e8b400"/>
+      <path d="M492,238 L620,248 L616,290 L484,262 Z" fill="#f3d58a" stroke="#b89b4c" stroke-width="1.5"/>
+      <path d="M498,252 L617,268" stroke="#c0504d" stroke-width="1.6"/>
+      <path d="M312.6,331.7 L355.1,346.3 L440,405 L402,412 Z" fill="#c9665f" stroke="#8e3b36" stroke-width="1.2"/>`},
+  ureche: { W:760, H:420, split:400, x0:32, x1:752,
+    anchors:{pavilion:[112,150], conduct:[270,214], timpan:[368,226], ciocanas:[378,193], nicovala:[410,163], scarita:[432,201], trompa:[470,330], cohlee:[528,272], canale:[492,93], nerv:[640,212], casa:[395,256], fer_ovala:[455,189], fer_rotunda:[460,238], vestibul:[490,203]},
+    svg: () => `
+      <rect x="183" y="50" width="535" height="340" rx="34" fill="#efe9dd"/>
+      <path d="M178,70 C120,58 72,110 78,180 C82,240 112,268 120,318 C126,352 162,360 172,332 C178,312 178,290 182,270 L182,150 C182,115 195,74 178,70 Z" fill="#f3c9a8" stroke="#b8876a" stroke-width="2"/>
+      <path d="M168,92 C125,88 100,130 104,180 C108,225 130,250 140,280" stroke="#c9967a" stroke-width="3" fill="none"/>
+      <path d="M182,178 C260,184 310,188 362,190 L372,242 C310,238 260,240 182,248 Z" fill="#f6d7c3" stroke="#c9a089" stroke-width="1.5"/>
+      <path d="M374,150 C400,135 440,138 455,160 L458,262 C440,275 400,275 378,262 Z" fill="#fff7e3" stroke="#c8b98f" stroke-width="1.5"/>
+      <path d="M415,266 L440,266 L530,392 L505,402 Z" fill="#f6d7c3" stroke="#c9a089" stroke-width="1.5"/>
+      <path d="M362,188 L373,244" stroke="#b5473f" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#e7d39b" stroke="#8f7a3e" stroke-width="1.5">
+        <path d="M388,172 L368,214" stroke-width="5" stroke-linecap="round"/><circle cx="390" cy="165" r="9"/>
+        <path d="M411,168 L416,198" stroke-width="5" stroke-linecap="round"/><circle cx="409" cy="162" r="9"/>
+        <path d="M416,199 L450,189 M416,203 L450,213" fill="none" stroke-width="3.5"/><path d="M452,185 L452,217" stroke-width="5"/></g>
+      <path d="M456,226 L486,236 L486,256 L456,250 Z" fill="#cfe3f5"/>
+      <path d="M456,228 Q464,238 456,248" stroke="#4f79a8" stroke-width="3" fill="none"/>
+      <g fill="none"><ellipse cx="492" cy="132" rx="22" ry="40" stroke="#4f79a8" stroke-width="12"/><ellipse cx="528" cy="150" rx="38" ry="20" stroke="#4f79a8" stroke-width="12"/>
+        <ellipse cx="492" cy="132" rx="22" ry="40" stroke="#cfe3f5" stroke-width="8"/><ellipse cx="528" cy="150" rx="38" ry="20" stroke="#cfe3f5" stroke-width="8"/></g>
+      <ellipse cx="492" cy="200" rx="26" ry="22" fill="#cfe3f5" stroke="#4f79a8" stroke-width="2"/>
+      <circle cx="522" cy="264" r="40" fill="#cfe3f5" stroke="#4f79a8" stroke-width="2"/>
+      <path d="${SPIRAL(522,264,34,5,2.6)}" stroke="#4f79a8" stroke-width="2" fill="none"/>
+      <path d="M515,188 C570,190 600,200 705,196 L705,222 C620,226 585,248 556,258 L548,240 C568,226 556,210 515,210 Z" fill="#f3d58a" stroke="#b89b4c" stroke-width="1.5"/>`},
+};
+function organSVG(which, nums, flip, bw){
+  const G = DRAW[which], W = G.W, H = G.H;
+  const pts = Object.entries(nums).map(([id,n]) => { let [x,y] = G.anchors[id]; if (flip) x = W - x; return {id, n, x, y, left: x < (flip ? W - G.split : G.split)}; });
+  const place = arr => { arr.sort((a,b)=>a.y-b.y); arr.forEach((p,i)=>{ p.ly = Math.max(p.y, i ? arr[i-1].ly + 32 : 18); }); for (let i=arr.length-1;i>=0;i--){ const lim = i===arr.length-1 ? H-14 : arr[i+1].ly-32; if (arr[i].ly > lim) arr[i].ly = lim; } };
+  const L = pts.filter(p=>p.left), R = pts.filter(p=>!p.left); place(L); place(R);
+  const X0 = flip ? W-G.x1 : G.x0, X1 = flip ? W-G.x0 : G.x1;
+  const lab = p => { const cx = p.left ? X0+16 : X1-16, ex = p.left ? cx+14 : cx-14;
+    return `<line x1="${p.x}" y1="${p.y}" x2="${ex}" y2="${p.ly}" stroke="#111" stroke-width="1.1"/><circle cx="${p.x}" cy="${p.y}" r="2.4" fill="#111"/>
+      <circle cx="${cx}" cy="${p.ly}" r="14" fill="#fff" stroke="#111" stroke-width="1.6"/><text x="${cx}" y="${p.ly+5.5}" text-anchor="middle" font-size="16" font-weight="700" font-family="system-ui,sans-serif" fill="#111">${p.n}</text>`; };
+  return `<svg viewBox="${X0-2} 0 ${X1-X0+4} ${H}" class="osvg ${which}" role="img" aria-label="schemă ${which}"><rect x="${X0-2}" width="${X1-X0+4}" height="${H}" fill="#fff"/>
+    <g ${flip?`transform="translate(${W},0) scale(-1,1)"`:''} ${bw?'style="filter:grayscale(1) contrast(1.15)"':''}>${G.svg()}</g>${pts.map(lab).join('')}</svg>`;
+}
+routes.organ = (which) => {
+  if (!DRAW[which] || !(D.organe||{})[which]) which = 'ochi';
+  const O = D.organe[which];
+  const st = Object.assign({grp:'esential', roles:false, bw:false, mode:'scrie'}, LS.get('organSt', {}));
+  const save = () => LS.set('organSt', st);
+  const ids = O.items.map(c=>c.id);
+  let V = {flip:false, order: ids.slice()};
+  const fresh = () => { V = {flip: Math.random() < .5, order: shuffle(ids)}; };
+  fresh();
+  const render = () => {
+    const comps = O.items.filter(c => st.grp==='toate' || c.group==='esential');
+    const nums = {}; V.order.filter(id => comps.some(c=>c.id===id)).forEach((id,i) => nums[id] = i+1);
+    const rows = comps.slice().sort((a,b)=>nums[a.id]-nums[b.id]);
+    const nE = O.items.filter(c=>c.group==='esential').length;
+    $app.innerHTML = `<h1>${O.icon} ${esc(O.title)}</h1>
+      <div class="tabs"><a href="#organ/ochi" class="${which==='ochi'?'on':''}">👁 Ochiul</a><a href="#organ/ureche" class="${which==='ureche'?'on':''}">👂 Urechea</a></div>
+      <div class="tabs"><a href="#" data-k="grp" data-v="esential" class="${st.grp==='esential'?'on':''}">⭐ Esențiale (${nE})</a><a href="#" data-k="grp" data-v="toate" class="${st.grp==='toate'?'on':''}">Toate (${O.items.length})</a>
+        <a href="#" data-k="mode" data-v="scrie" class="${st.mode==='scrie'?'on':''}">✍️ Scrie</a><a href="#" data-k="mode" data-v="invata" class="${st.mode==='invata'?'on':''}">📖 Învață</a></div>
+      <div class="row small"><label class="row" style="gap:6px"><input type="checkbox" id="oRoles" ${st.roles?'checked':''}> scriu și rolul</label><label class="row" style="gap:6px;margin-left:10px"><input type="checkbox" id="oBw" ${st.bw?'checked':''}> alb-negru (ca la xerox)</label></div>
+      <div class="imgwrap oscroll">${organSVG(which, nums, V.flip, st.bw)}</div>
+      <button class="btn warn" id="oNew">🔄 Schemă nouă (alte numere)</button>
+      <div class="card">${rows.map(c => {
+        const n = nums[c.id], ex = c.group==='extra' ? ' <span class="pill">suplimentar</span>' : '';
+        if (st.mode==='invata') return `<div class="step"><b style="min-width:26px">${n}</b><div><b>${esc(c.name)}</b>${ex}<div class="small mut">${esc(c.part)}</div><div class="small">${esc(c.role)}</div></div></div>`;
+        return `<div class="step" style="align-items:flex-start"><b style="min-width:26px;margin-top:10px">${n}</b><div style="flex:1"><input type="text" data-o="${c.id}" placeholder="denumirea…" autocomplete="off">${st.roles?`<input type="text" data-or="${c.id}" placeholder="rolul…" autocomplete="off" style="margin-top:6px">`:''}<div class="small" id="or_${c.id}"></div></div></div>`;
+      }).join('')}</div>
+      ${st.mode==='scrie'?'<button class="btn" id="oCheck">Verifică</button>':''}
+      <p class="small mut">Fiecare „Schemă nouă” schimbă numerotarea și uneori întoarce desenul (oglindă), ca să înveți <b>structura</b>, nu cifrele. ${which==='ochi'?'Schema din bancă: <a href="#scheme/'+(D.schemas||[]).findIndex(x=>x.image==='EX_p7_0.png')+'">globul ocular</a>.':'Schema din bancă: <a href="#scheme/'+(D.schemas||[]).findIndex(x=>x.image==='A_p17_0.png')+'">urechea</a>.'}</p>`;
+    $app.querySelectorAll('[data-k]').forEach(a => a.onclick = e => { e.preventDefault(); st[a.dataset.k] = a.dataset.v; save(); render(); });
+    document.getElementById('oRoles').onchange = e => { st.roles = e.target.checked; save(); render(); };
+    document.getElementById('oBw').onchange = e => { st.bw = e.target.checked; save(); render(); };
+    document.getElementById('oNew').onclick = () => { fresh(); render(); window.scrollTo(0,0); };
+    const ck = document.getElementById('oCheck');
+    if (ck) ck.onclick = () => {
+      let ok = 0, n = 0;
+      rows.forEach(c => {
+        const inp = $app.querySelector(`[data-o="${c.id}"]`), rin = $app.querySelector(`[data-or="${c.id}"]`);
+        const good = fuzzy(inp.value, c.accept || c.name) >= 0.6; n++; if (good) ok++;
+        grade(`o:${which}:${c.id}`, good ? 2 : 0);
+        inp.style.borderColor = good ? 'var(--ok)' : 'var(--bad)';
+        let rr = '';
+        if (rin){ const rg = fuzzy(rin.value, c.key) >= 0.34; rin.style.borderColor = rg ? 'var(--ok)' : 'var(--warn)'; rr = rg ? ' · rol ✅' : ' · rol: verifică'; }
+        document.getElementById('or_'+c.id).innerHTML = `${good?'✅':'❌'} <b>${esc(c.name)}</b>${rr}<div class="mut">${esc(c.role)}</div>`;
+      });
+      ck.outerHTML = `<div class="score">${ok}/${n}</div><p class="small mut" style="text-align:center">Rolul e verificat orientativ (cuvinte-cheie) — compară cu textul gri.</p>`;
+    };
+  };
+  render();
+};
+
 /* ---------- EXERCIȚII (formatele profesoarei) ---------- */
 const DRILLS = {
   analizatori:{icon:'👂', name:'Analizatori: 3 segmente', sub:'2 aleatorii, ca la teză'},
@@ -411,6 +524,7 @@ const DRILLS = {
   maladii:{icon:'🦠', name:'Maladii', sub:'agenți patogeni + endocrine'},
   definitii:{icon:'📘', name:'Definiții + exemple', sub:'exercițiul 1'},
   arc:{icon:'⚡', name:'Arc reflex', sub:'receptor → efector'},
+  'organ/ochi':{icon:'🧿', name:'Ochi + ureche: toate componentele', sub:'schemă nouă la fiecare reset'},
   scheme:{icon:'👁', name:'Scheme', sub:'analizatori, neuron, encefal'},
   banca:{icon:'📚', name:'Banca 100 itemi', sub:'oficială MEC'},
   simulare:{icon:'📝', name:'Teză simulată', sub:'90 min, 75 p'},
