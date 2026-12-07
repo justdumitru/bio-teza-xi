@@ -76,8 +76,8 @@ function buildCards(){
   const AF = [['organ','Organul'],['receptors','Receptori (segment periferic)'],['stimulus','Stimul adecvat'],['conduction','Segment de conducere'],['central','Segment central (aria, lobul)']];
   (D.analizatori||[]).forEach((a,i) => AF.forEach(([k,lbl]) => C.push({id:`an:${i}:${k}`, kind:'Analizatori', module:'senzorial',
     front:`<b>${esc(a.name)}</b> — ${esc(lbl)}?`, answer:a[k], back:`<div class="ans">${esc(a[k])}</div>`})));
-  (D.lessons||[]).forEach(l => (l.quiz||[]).forEach((q,i) => C.push({id:`L:${l.id}:${i}`, kind:'Lecții', module:l.module, lesson:l.id,
-    front:`<div class="mut small">Lecția ${l.order}: ${esc(l.title)}</div>${esc(q.q)}${q.type==='mcq'?`<div class="small mut">${q.options.map((o,k)=>'ABCD'[k]+'. '+esc(o)).join('<br>')}</div>`:''}`,
+  [...(D.lessons||[]), ...((D.sprint||{}).lessons||[])].forEach(l => (l.quiz||[]).forEach((q,i) => C.push({id:`L:${l.id}:${i}`, kind:'Lecții', module:l.module, lesson:l.id,
+    front:`<div class="mut small">${l.id[0]==='S'?'Sprint':'Lecția'} ${l.order}: ${esc(l.title)}</div>${esc(q.q)}${q.type==='mcq'?`<div class="small mut">${q.options.map((o,k)=>'ABCD'[k]+'. '+esc(o)).join('<br>')}</div>`:''}`,
     answer: q.type==='mcq'?q.options[q.answer]:q.answer, back:`<div class="ans">${esc(q.type==='mcq'?q.options[q.answer]:q.answer)}</div>${q.why?`<div class="why">${esc(q.why)}</div>`:''}`})));
   (dr.arc_reflex||[]).forEach((x,i) => C.push({id:'ar:'+i, kind:'Arc reflex', module:'nervos', front:esc(x.q), answer:x.answer, back:`<div class="ans">${esc(x.answer)}</div>`}));
   const mal = (dr.maladii||{});
@@ -145,15 +145,10 @@ tb.onclick = () => {
 const LESSONS = (D.lessons||[]).slice().sort((a,b)=>a.order-b.order);
 const LDONE = () => LS.get('lessons', {});
 const localDay = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-const BLOCKS = [
-  {day:'2026-12-07', name:'Luni — orele libere la școală (telefon + caiet)', lessons:['L1','L2','L3'], extra:[['scheme','Scheme: globul ocular până la 0 greșeli']]},
-  {day:'2026-12-07', name:'Luni — Bloc 1 după școală (~60 min)', lessons:['L4','L5','L6'], extra:[['analizatori','Analizatori: 2 aleatorii (ca la teză)']]},
-  {day:'2026-12-07', name:'Luni — Bloc 2 (~60 min)', lessons:['L7','L8','L9','L10'], extra:[['maladii/quiz','Maladii + hormoni — quiz']]},
-  {day:'2026-12-07', name:'Luni — Bloc 3 (~60 min)', lessons:['L11','L12','L13','L14'], extra:[]},
-  {day:'2026-12-07', name:'Luni — Bloc 4 (~60 min): formatele profesoarei', lessons:[], extra:[['repeta','Repetă 15 min'],['intrus','Intrus — 10'],['greseli','Greșeli științifice — 10'],['af','Adevărat / Fals — 15'],['comparatii','Comparații „Ambele…" — 3']]},
-  {day:'2026-12-07', name:'Luni — seara, înainte de somn (15 min)', lessons:[], extra:[['repeta','Repetă — apoi SOMN până la 21:00']]},
-  {day:'2026-12-08', name:'Marți — 4:30–8:00', lessons:[], extra:[['repeta','Repetă — toate scadente (30 min)'],['scheme/mix','Scheme mix ×2'],['analizatori','Analizatori ×2'],['definitii','Definiții'],['metoda','Recitește paginile ROȘII din caiet'],['af','A/F rapid — apoi stop, mic dejun']]},
-];
+const SPRINT = D.sprint||{}; const SL = (SPRINT.lessons||[]).slice().sort((a,b)=>a.order-b.order);
+const BLOCKS = (SPRINT.blocks||[]).map(b=>({day:b.day, name:b.name, lessons:[], extra:b.steps}));
+const SX = () => LS.get('sprintx', {});
+const stepDone = (bi,k,r) => { const m = /^lectie\/(S\d+)$/.exec(r); return !!(SX()[`${bi}:${k}`] || (m && LDONE()[m[1]])); };
 function stats(){
   const per = {nervos:[0,0], senzorial:[0,0], umoral:[0,0]};
   let due = 0; const now = Date.now();
@@ -162,6 +157,7 @@ function stats(){
 }
 function nextStep(due){
   const ld = LDONE();
+  for (const [bi,b] of BLOCKS.entries()) for (const [k,[r,t]] of b.extra.entries()) if (!stepDone(bi,k,r)) return {href:'#'+r, label:'⚡ '+t.replace(/\s*\(\d+′\)\s*$/,''), sub:b.name};
   const nl = LESSONS.find(l => !ld[l.id]);
   if (due >= 15) return {href:'#repeta', label:`🔁 Repetă ${due} carduri scadente`, sub:'Memoria se consolidează exact acum — 5–8 min.'};
   if (nl) return {href:`#lectie/${nl.id}`, label:`▶ Lecția ${nl.order}: ${nl.title}`, sub:`${nl.minutes||12} min · citește → scrie în caiet → quiz`};
@@ -174,12 +170,12 @@ routes.home = () => {
   const nDone = LESSONS.filter(l=>ld[l.id]).length;
   const ns = nextStep(due);
   const today = localDay();
-  const ex = LS.get('extra', {});
+  const ex = SX();
   const lessonRow = id => { const l = LESSONS.find(x=>x.id===id); if (!l) return ''; const d = ld[id];
     return `<a class="step" style="text-decoration:none" href="#lectie/${id}"><span class="chk ${d?'y':''}">${d?'✓':''}</span><span class="ttl ${d?'done':''}">${l.order}. ${esc(l.title)}</span><i class="dot ${l.module}" title="${esc(MODS[l.module]||'')}"></i><span class="small mut">${d?`${d.score}/${d.total}`:(l.minutes||12)+'′'}</span></a>`; };
   const ms = Math.max(0, EXAM - Date.now()), H = Math.floor(ms/3.6e6);
   const mastered = Object.values(per).reduce((a,[x])=>a+x,0), totalC = Object.values(per).reduce((a,[,y])=>a+y,0);
-  const blockDone = b => b.lessons.every(id=>ld[id]) && b.extra.every((_,k)=>ex[`${BLOCKS.indexOf(b)}:${k}`]);
+  const blockDone = b => b.extra.every(([r],k)=>stepDone(BLOCKS.indexOf(b),k,r));
   $app.innerHTML = `
   <div class="hero"><div class="lbl">Teza · marți 8 dec · 9:00</div>
     <div class="cd"><div><b>${Math.floor(H/24)}</b><small>zile</small></div><div><b>${H%24}</b><small>ore</small></div><div><b>${Math.floor(ms%3.6e6/6e4)}</b><small>min</small></div></div>
@@ -189,17 +185,17 @@ routes.home = () => {
     <div class="row"><a class="btn warn" href="#fise/0-ochi-ureche">Răspunsul-model</a><a class="btn sec" href="#organ/ochi">👁 Ochiul</a><a class="btn sec" href="#organ/ureche">👂 Urechea</a></div></div>
   <div class="card mods"><div class="row" style="justify-content:space-between"><b>Progres pe module</b><a href="#metoda" class="small">Metoda →</a></div>
   ${Object.entries(per).map(([m,[a,b]])=>`<div class="m ${m}">${pill(m)}<span class="small mut">${a}/${b}</span><div class="prog"><i style="width:${b?Math.round(100*a/b):0}%"></i></div></div>`).join('')}</div>
-  <h2>Roadmap până la teză</h2>
+  <h2>⚡ Planul sprint până la teză</h2><div class="small mut" style="margin:-4px 0 8px">Doar temele confirmate. <a href="#sprint">Ce și de ce →</a> · <a href="#sprint/fisa">Fișa sprint</a> · <a href="#sprint/test">Mini-teză</a></div>
   ${BLOCKS.map((b,bi)=>{ const dn = blockDone(b); return `<div class="card block ${b.day===today?'today':''} ${dn?'complete':''}"><div class="hd"><b>${esc(b.name)}</b>${dn?'<span class="tag ok">gata</span>':b.day===today?'<span class="tag">azi</span>':''}</div>
     ${b.lessons.map(lessonRow).join('')}
-    ${b.extra.map(([r,t],k)=>{ const key=`${bi}:${k}`; return `<label class="step"><input type="checkbox" data-x="${key}" ${ex[key]?'checked':''}><a href="#${r}" style="flex:1;color:inherit;text-decoration:none" class="${ex[key]?'done':''}">${esc(t)}</a></label>`; }).join('')}</div>`; }).join('')}
+    ${b.extra.map(([r,t],k)=>{ const key=`${bi}:${k}`, d=stepDone(bi,k,r); return `<label class="step"><input type="checkbox" data-x="${key}" ${d?'checked':''}><a href="#${r}" style="flex:1;color:inherit;text-decoration:none" class="${d?'done':''}">${esc(t)}</a></label>`; }).join('')}</div>`; }).join('')}
   <h2>Toate exercițiile</h2>
   <div class="grid">${Object.entries(DRILLS).map(([k,v])=>`<a class="tile" href="#${k}"><span class="big">${v.icon}</span><b>${v.name}</b><small>${v.sub}</small></a>`).join('')}</div>
   <div class="card small"><b>Progresul</b> e salvat pe acest dispozitiv. Ca să-l muți pe telefon: <button class="btn sec" id="exp">Copiază codul</button> apoi pe celălalt dispozitiv <button class="btn sec" id="imp">Lipește codul</button>
     <textarea id="codeBox" style="display:none" placeholder="Lipește aici codul de progres și apasă din nou «Lipește codul»"></textarea>
     <div><a href="#" id="reset" class="mut">Resetează tot</a></div></div>`;
-  $app.querySelectorAll('[data-x]').forEach(cb => cb.onchange = () => { const e = LS.get('extra', {}); e[cb.dataset.x] = cb.checked; LS.set('extra', e); routes.home(); });
-  document.getElementById('reset').onclick = e => { e.preventDefault(); confirm2(e.target, () => { SRS = {}; saveSRS(); LS.set('lessons', {}); LS.set('extra', {}); routes.home(); }); };
+  $app.querySelectorAll('[data-x]').forEach(cb => cb.onchange = () => { const e = SX(); e[cb.dataset.x] = cb.checked; LS.set('sprintx', e); routes.home(); });
+  document.getElementById('reset').onclick = e => { e.preventDefault(); confirm2(e.target, () => { SRS = {}; saveSRS(); LS.set('lessons', {}); LS.set('extra', {}); LS.set('sprintx', {}); routes.home(); }); };
   const box = document.getElementById('codeBox');
   document.getElementById('exp').onclick = async () => {
     const dump = {}; for (let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if (k.startsWith('bio:')) dump[k]=localStorage.getItem(k); }
@@ -215,7 +211,9 @@ routes.home = () => {
 };
 
 routes.lectii = () => { const ld = LDONE();
-  $app.innerHTML = `<h1>📖 Lecții</h1><p class="small mut">14 lecții scurte, în ordinea punctelor. Fiecare: citește → caiet → quiz. <a href="#metoda">De ce așa?</a></p>
+  $app.innerHTML = `<h1>📖 Lecții</h1><h2>⚡ Sprint: începe cu acestea</h2>
+  ${SL.map(l=>{const d=ld[l.id]; return `<a class="tile" style="margin:8px 0" href="#lectie/${l.id}"><b>${d?'✅':'⬜'} S${l.order}. ${esc(l.title)}</b><small>${pill(l.module)} ${l.minutes||12} min${d?` · quiz ${d.score}/${d.total}`:''}</small></a>`;}).join('')}
+  <h2>Toate lecțiile (aprofundare, dacă rămâne timp)</h2><p class="small mut">Fiecare: citește → caiet → quiz.</p>
   ${LESSONS.map(l=>{const d=ld[l.id]; return `<a class="tile" style="margin:8px 0" href="#lectie/${l.id}"><b>${d?'✅':'⬜'} ${l.order}. ${esc(l.title)}</b><small>${pill(l.module)} ${l.minutes||12} min${d?` · quiz ${d.score}/${d.total}`:''}</small></a>`;}).join('')}
   <a class="btn sec" href="#fise">Fișele complete (referință)</a> <a class="btn sec" href="#scheme">👁 Scheme</a>`; };
 
@@ -241,10 +239,11 @@ routes.metoda = () => {
 /* ---------- LECȚIE ---------- */
 const lessonCardId = (l, i) => `L:${l.id}:${i}`;
 routes.lectie = (id, step='citeste') => {
-  const l = LESSONS.find(x=>x.id===id); if (!l) return routes.home();
-  const pos = LESSONS.indexOf(l), next = LESSONS[pos+1];
+  const POOL = /^S/.test(id) ? SL : LESSONS, isS = POOL===SL;
+  const l = POOL.find(x=>x.id===id); if (!l) return routes.home();
+  const pos = POOL.indexOf(l), next = POOL[pos+1];
   const steps = [['citeste','1 Citește'],['caiet','2 Caiet'],['quiz','3 Quiz'],['gata','4 Gata']];
-  const head = `<div class="small mut">Lecția ${l.order}/${LESSONS.length} ${pill(l.module)}</div><h1>${esc(l.title)}</h1>
+  const head = `<div class="small mut">${isS?'⚡ Sprint':'Lecția'} ${l.order}/${POOL.length} ${pill(l.module)}</div><h1>${esc(l.title)}</h1>
     <div class="tabs">${steps.map(([k,t])=>`<a href="#lectie/${id}/${k}" class="${k===step?'on':''}">${t}</a>`).join('')}</div>`;
   if (step==='citeste'){
     $app.innerHTML = `${head}<div class="why small">🎯 ${esc(l.why||'')}</div><div class="card md">${(l.images||[]).map(img).join('')}${md(l.learn_md||'')}</div>
@@ -288,7 +287,7 @@ routes.lectie = (id, step='citeste') => {
     $app.innerHTML = `${head}<div class="card"><div class="score">${d?`${d.score}/${d.total}`:'—'}</div>
       <p style="text-align:center" class="mut">${d && d.score/d.total>=0.75 ? 'Bravo! Greșelile intră în Repetă.' : 'Recitește lecția rapid (doar ce ai greșit) — greșelile intră în Repetă.'}</p></div>
       ${(l.drills||[]).length?`<div class="card"><b>Exersează (opțional, 5 min):</b><div class="row">${l.drills.filter(r=>DRILLS[r]).map(r=>`<a class="btn sec" href="#${r}">${DRILLS[r].icon} ${DRILLS[r].name}</a>`).join('')}</div></div>`:''}
-      <div class="row">${next?`<a class="btn" href="#lectie/${next.id}">▶ Lecția ${next.order}: ${esc(next.title)}</a>`:''}<a class="btn sec" href="#lectie/${id}/quiz">Refă quiz-ul</a><a class="btn sec" href="#home">Roadmap</a></div>
+      <div class="row"><a class="btn" href="#home">→ Următorul pas din plan</a>${next?`<a class="btn sec" href="#lectie/${next.id}">▶ ${isS?'Sprint':'Lecția'} ${next.order}: ${esc(next.title)}</a>`:''}<a class="btn sec" href="#lectie/${id}/quiz">Refă quiz-ul</a></div>
       <p class="small mut">${pos%2===1?'⏸ Acum: pauză 5 min, fără telefon.':''}</p>`;
   }
 };
@@ -516,6 +515,7 @@ routes.organ = (which) => {
 
 /* ---------- EXERCIȚII (formatele profesoarei) ---------- */
 const DRILLS = {
+  sprint:{icon:'⚡', name:'Sprint: doar esențialul', sub:'5 mini-lecții + mini-teză'},
   analizatori:{icon:'👂', name:'Analizatori: 3 segmente', sub:'2 aleatorii, ca la teză'},
   intrus:{icon:'🕵️', name:'Intrusul', sub:'găsește + explică'},
   greseli:{icon:'🔍', name:'Greșeli științifice', sub:'apasă pe cuvântul greșit'},
@@ -744,6 +744,22 @@ function md(src){
   }
   return out.join('\n');
 }
+routes.sprint = (sub) => {
+  const tabs = `<div class="tabs"><a href="#sprint" class="${!sub?'on':''}">Plan</a><a href="#sprint/fisa" class="${sub==='fisa'?'on':''}">📄 Fișa</a><a href="#sprint/test" class="${sub==='test'?'on':''}">📝 Mini-teză</a></div>`;
+  if (sub==='fisa'){
+    $app.innerHTML = `<h1>📄 Fișa sprint</h1>${tabs}<p class="small mut">Tot esențialul pe o pagină. Seara: citește o dată. Dimineața: întâi scrii din memorie, abia apoi verifici aici.</p>${SL.map(l=>`<div class="card md"><h2>${l.order}. ${esc(l.title)}</h2>${md(l.learn_md||'')}</div>`).join('')}`; return;
+  }
+  if (sub==='test'){
+    const ids = SL.flatMap(l => (l.quiz||[]).map((_,i)=>`L:${l.id}:${i}`)).filter(id=>CARD[id]);
+    session = {q:shuffle(ids).slice(0,25), i:0, right:0};
+    $app.innerHTML = `<h1>📝 Mini-teză sprint</h1>${tabs}<div class="card small">25 de întrebări amestecate din toate temele sprint. <b>Răspunde întâi pe foaie sau în cap</b>, apoi întoarce cardul și fii sincer. Ce greșești intră în „Repetă”.</div><div id="rv"></div>`; showCard(); return;
+  }
+  const ld = LDONE();
+  $app.innerHTML = `<h1>${esc(SPRINT.title||'⚡ Sprint')}</h1>${tabs}<div class="card small">${esc(SPRINT.intro||'')}</div>
+  ${SL.map(l=>{const d=ld[l.id]; return `<a class="tile" style="margin:8px 0" href="#lectie/${l.id}"><b>${d?'✅':'⬜'} ${l.order}. ${esc(l.title)}</b><small>${pill(l.module)} ${l.minutes} min · ${esc(l.why||'')}${d?` · quiz ${d.score}/${d.total}`:''}</small></a>`;}).join('')}
+  <div class="card small"><b>Metoda (de ce funcționează):</b> citești o dată → închizi → <b>scrii din memorie</b> în caiet → compari și completezi <b>cu roșu</b> ce ai uitat → quiz. Să scoți din memorie te ajută mult mai mult decât să recitești. Ce e roșu în caiet recitești dimineața.</div>
+  <a class="btn" href="#home">Înapoi la plan</a>`;
+};
 routes.fise = (id) => {
   const N = D.notes||[];
   if (!id){ $app.innerHTML = `<h1>📖 Fișe de sinteză</h1><p class="small mut">Citește o fișă O SINGURĂ DATĂ, atent. Apoi doar exerciții — recititul dă iluzia că știi.</p>${N.map(n=>`<a class="tile" style="margin:8px 0" href="#fise/${n.id}"><b>${esc(n.title)}</b></a>`).join('')}`; return; }
