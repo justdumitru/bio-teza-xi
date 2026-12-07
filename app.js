@@ -58,7 +58,7 @@ function buildCards(){
     front:`<b>Definește:</b> ${esc(c.term)}<div class="mut small">+ dă un exemplu</div>`,
     answer:c.definition, back:`<div class="ans">${esc(c.definition)}</div>${c.example?`<div class="why"><b>Exemplu:</b> ${esc(c.example)}</div>`:''}`}));
   (D.schemas||[]).forEach(s => (s.labels||[]).filter(l=>l.sure!==false).forEach(l => C.push({id:`s:${s.image}:${l.mark}`, kind:'Schemă', module:s.module,
-    front:`${img(s.image)}<b>${esc(s.title)}</b> — ce este <b>nr./litera ${esc(l.mark)}</b>?`,
+    front:`${img(s.image)}<b>${esc(s.title)}</b> — ce este <b>nr./litera ${esc(l.mark)}</b>?${l.sure==='probabil'?' <span class="pill">numerotare probabilă</span>':''}`,
     answer:l.name, back:`<div class="ans">${esc(l.mark)} – ${esc(l.name)}</div>${l.role?`<div class="why">Rol: ${esc(l.role)}</div>`:''}`})));
   const dr = D.drills||{};
   (dr.adevarat_fals||[]).forEach((a,i) => C.push({id:'af:'+i, kind:'A/F', module:a.module, af:a,
@@ -176,6 +176,8 @@ routes.home = () => {
   $app.innerHTML = `
   <a class="card" href="${ns.href}" style="display:block;text-decoration:none;color:inherit;border-color:var(--acc)">
     <div class="small mut">Următorul pas</div><div style="font-size:19px;font-weight:700;margin:4px 0">${esc(ns.label)}</div><div class="small mut">${esc(ns.sub)}</div></a>
+  <div class="card" style="border-color:var(--warn)"><b>🎯 Ochiul + urechea (~80% la teză)</b><div class="small mut">Schema cu componente + rolul fiecăreia.</div>
+    <div class="row"><a class="btn warn" href="#fise/0-ochi-ureche">Răspunsul-model</a><a class="btn sec" href="#scheme/${(D.schemas||[]).findIndex(x=>x.image==='EX_p7_0.png')}">👁 Ochiul</a><a class="btn sec" href="#scheme/${(D.schemas||[]).findIndex(x=>x.image==='A_p17_0.png')}">👂 Urechea</a></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><b>Lecții: ${nDone}/${LESSONS.length}</b><a href="#metoda" class="small">Cum învăț? (metoda) →</a></div><div class="prog"><i style="width:${LESSONS.length?100*nDone/LESSONS.length:0}%"></i></div>
   ${Object.entries(per).map(([m,[a,b]])=>`<div class="row small" style="justify-content:space-between">${pill(m)}<span class="mut">${a}/${b} carduri stăpânite</span></div><div class="prog"><i style="width:${b?Math.round(100*a/b):0}%"></i></div>`).join('')}</div>
   <h2>🗺 Roadmap până la teză</h2>
@@ -368,7 +370,7 @@ routes.scheme = (idx) => {
         if (mode==='invata') return `<div class="step"><b>${esc(l.mark)}</b><div><b>${esc(l.name)}</b>${l.sure===false?' <span class="pill">neconfirmat în barem</span>':''}<div class="small mut">${esc(l.role||'')}</div></div></div>`;
         if (mode==='alege'){ const opts = shuffle([l.name, ...shuffle(s.labels.filter(x=>x.name!==l.name)).slice(0,3).map(x=>x.name)]);
           return `<div class="step"><b>${esc(l.mark)}</b><div style="flex:1">${opts.map(o=>`<button class="opt" data-q="${id}" data-ok="${o===l.name?1:0}">${esc(o)}</button>`).join('')}<div class="small mut" id="r${id}"></div></div></div>`; }
-        return `<div class="step"><b style="min-width:24px">${esc(l.mark)}</b><div style="flex:1"><input type="text" data-in="${id}" data-name="${esc(l.name)}" data-role="${esc(l.role||'')}" data-card="s:${esc(s.image)}:${esc(l.mark)}" placeholder="denumirea…"><div class="small" id="r${id}"></div></div></div>`;
+        return `<div class="step"><b style="min-width:24px">${esc(l.mark)}</b>${l.sure==='probabil'?'<span class="pill" title="numerotare dedusă din imagine, nu din barem">?</span>':''}<div style="flex:1"><input type="text" data-in="${id}" data-name="${esc(l.name)}" data-role="${esc(l.role||'')}" data-card="s:${esc(s.image)}:${esc(l.mark)}" placeholder="denumirea…"><div class="small" id="r${id}"></div></div></div>`;
       }).join('')}</div>`).join('')}
     ${mode==='scrie'?'<button class="btn" id="check">Verifică</button>':''} <a class="btn sec" href="#scheme/${idx}" id="again">Din nou</a> <a class="btn sec" href="#scheme">Înapoi</a>`;
     $app.querySelectorAll('[data-mode]').forEach(a=>a.onclick=e=>{e.preventDefault();mode=a.dataset.mode;LS.set('schemaMode',mode);render();});
