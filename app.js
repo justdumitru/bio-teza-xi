@@ -497,7 +497,13 @@ routes.organ = (which, mode) => {
   let V = {flip:false, order: ids.slice()};
   const fresh = () => { V = {flip: Math.random() < .5, order: shuffle(ids)}; };
   fresh();
+  const GUIDE = which==='ureche' ? `<div class="card"><b>🧭 Drumul sunetului (învață-l ca pe o poveste)</b>
+    <p class="small">pavilion → conduct auditiv → <b>timpan</b> → ciocănaș → nicovală → scăriță → fereastra ovală → lichidul din <b>cohlee</b> → organul Corti (receptori) → <b>nervul vestibulo-cohlear</b> → <b>lobul temporal</b> (aici „auzim”).</p>
+    <p class="small"><b>Truc:</b> urechea <b>externă ADUNĂ</b> sunetul (aer) · <b>medie AMPLIFICĂ</b> (oscioare) · <b>internă TRANSFORMĂ</b> (lichid + receptori) vibrația în impuls nervos. Plus echilibrul: canalele semicirculare.</p>
+    <p class="small mut">Cum lucrezi: citește o secțiune → acoperă cu mâna textul → spune cu voce tare numele + rolul → treci mai departe. Numerele de pe desen sunt în ordinea drumului.</p></div>` : '';
   const render = () => {
+    const learnOrd = st.mode==='invata' && which==='ureche';
+    if (learnOrd) V = {flip:false, order: ids.slice()};
     const comps = O.items.filter(c => st.grp==='toate' || c.group==='esential');
     const nums = {}; V.order.filter(id => comps.some(c=>c.id===id)).forEach((id,i) => nums[id] = i+1);
     const rows = comps.slice().sort((a,b)=>nums[a.id]-nums[b.id]);
@@ -508,18 +514,21 @@ routes.organ = (which, mode) => {
         <a href="#" data-k="mode" data-v="scrie" class="${st.mode==='scrie'?'on':''}">✍️ Scrie</a><a href="#" data-k="mode" data-v="invata" class="${st.mode==='invata'?'on':''}">📖 Învață</a></div>
       <div class="row small"><label class="row" style="gap:6px"><input type="checkbox" id="oRoles" ${st.roles?'checked':''}> scriu și rolul</label><label class="row" style="gap:6px;margin-left:10px"><input type="checkbox" id="oBw" ${st.bw?'checked':''}> alb-negru (ca la xerox)</label></div>
       <div class="imgwrap oscroll">${organSVG(which, nums, V.flip, st.bw)}</div>
-      <button class="btn warn" id="oNew">🔄 Schemă nouă (alte numere)</button>
+      ${learnOrd ? GUIDE : '<button class="btn warn" id="oNew">🔄 Schemă nouă (alte numere)</button>'}
       <div class="card">${rows.map(c => {
         const n = nums[c.id], ex = c.group==='extra' ? ' <span class="pill">suplimentar</span>' : '';
+        if (learnOrd){ const prev = rows[rows.indexOf(c)-1], hd = (!prev || prev.part.split(' (')[0]!==c.part.split(' (')[0]) ? `<h3 style="margin:14px 0 4px">${esc(c.part.split(' (')[0].replace(/^./,x=>x.toUpperCase()))}</h3>` : '';
+          return hd + `<div class="step"><b style="min-width:26px">${n}</b><div><b>${esc(c.name)}</b>${ex}<div class="small"><b>Rol:</b> ${esc(c.role)}</div>${c.how?`<div class="small mut">💡 ${esc(c.how)}</div>`:''}</div></div>`; }
         if (st.mode==='invata') return `<div class="step"><b style="min-width:26px">${n}</b><div><b>${esc(c.name)}</b>${ex}<div class="small mut">${esc(c.part)}</div><div class="small">${esc(c.role)}</div></div></div>`;
         return `<div class="step" style="align-items:flex-start"><b style="min-width:26px;margin-top:10px">${n}</b><div style="flex:1"><input type="text" data-o="${c.id}" placeholder="denumirea…" autocomplete="off">${st.roles?`<input type="text" data-or="${c.id}" placeholder="rolul…" autocomplete="off" style="margin-top:6px">`:''}<div class="small" id="or_${c.id}"></div></div></div>`;
       }).join('')}</div>
-      ${st.mode==='scrie'?'<button class="btn" id="oCheck">Verifică</button>':''}
+      ${st.mode==='scrie'?'<button class="btn" id="oCheck">Verifică</button>':''}${learnOrd?'<button class="btn" id="oGoW">Le știu → ✍️ Scrie din memorie (numere amestecate)</button>':''}
       <p class="small mut">Fiecare „Schemă nouă” schimbă numerotarea și uneori întoarce desenul (oglindă), ca să înveți <b>structura</b>, nu cifrele. ${which==='ochi'?'Schema din bancă: <a href="#scheme/'+(D.schemas||[]).findIndex(x=>x.image==='EX_p7_0.png')+'">globul ocular</a>.':'Schema din bancă: <a href="#scheme/'+(D.schemas||[]).findIndex(x=>x.image==='A_p17_0.png')+'">urechea</a>.'}</p>`;
     $app.querySelectorAll('[data-k]').forEach(a => a.onclick = e => { e.preventDefault(); st[a.dataset.k] = a.dataset.v; save(); render(); });
     document.getElementById('oRoles').onchange = e => { st.roles = e.target.checked; save(); render(); };
     document.getElementById('oBw').onchange = e => { st.bw = e.target.checked; save(); render(); };
-    document.getElementById('oNew').onclick = () => { fresh(); render(); window.scrollTo(0,0); };
+    const gw = document.getElementById('oGoW'); if (gw) gw.onclick = e => { e.preventDefault(); st.mode='scrie'; st.roles=true; save(); fresh(); render(); window.scrollTo(0,0); };
+    const on = document.getElementById('oNew'); if (on) on.onclick = () => { fresh(); render(); window.scrollTo(0,0); };
     const ck = document.getElementById('oCheck');
     if (ck) ck.onclick = () => {
       let ok = 0, n = 0;
